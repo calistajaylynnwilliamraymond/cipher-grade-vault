@@ -2,23 +2,86 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Users, Upload, History, AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { Users, Upload, History, AlertCircle, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useWallet } from "@/hooks/useWallet";
+import { useContract } from "@/hooks/useContract";
 
 const Teacher = () => {
   const [studentAddress, setStudentAddress] = useState("");
   const [score, setScore] = useState("");
-  const { toast } = useToast();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
-  const handleSubmit = () => {
-    toast({
-      title: "成绩已提交",
-      description: `学生 ${studentAddress.slice(0, 6)}...${studentAddress.slice(-4)} 的加密成绩已上链`,
-    });
-    setStudentAddress("");
-    setScore("");
+  const { toast } = useToast();
+  const { isConnected, address, connect, isConnecting, isWalletInstalled, isCorrectNetwork, switchToSepolia } = useWallet();
+  const { submitScore, authorizeYouAsTeacher, isAuthorizedTeacher, isLoading } = useContract();
+
+  // Check teacher authorization status
+  useEffect(() => {
+    const checkAuthorization = async () => {
+      if (isConnected && address) {
+        setIsCheckingAuth(true);
+        try {
+          const authorized = await isAuthorizedTeacher();
+          setIsAuthorized(authorized);
+        } catch (error) {
+          console.error('Failed to check authorization:', error);
+        } finally {
+          setIsCheckingAuth(false);
+        }
+      } else {
+        setIsCheckingAuth(false);
+      }
+    };
+
+    checkAuthorization();
+  }, [isConnected, address, isAuthorizedTeacher]);
+
+  const handleSubmit = async () => {
+    if (!isConnected) {
+      toast({
+        title: "Please connect wallet first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!isCorrectNetwork) {
+      toast({
+        title: "Please switch to Sepolia testnet",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!isAuthorized) {
+      toast({
+        title: "Not authorized",
+        description: "You need teacher authorization first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await submitScore(studentAddress, parseInt(score));
+      setStudentAddress("");
+      setScore("");
+    } catch (error) {
+      console.error('Submit failed:', error);
+    }
+  };
+
+  const handleAuthorize = async () => {
+    try {
+      await authorizeYouAsTeacher();
+      setIsAuthorized(true);
+    } catch (error) {
+      console.error('Authorization failed:', error);
+    }
   };
 
   return (
@@ -29,32 +92,93 @@ const Teacher = () => {
           <Users className="w-6 h-6 text-accent" />
         </div>
         <div>
-          <h1 className="text-3xl font-bold">教师工作台</h1>
-          <p className="text-muted-foreground">提交和管理加密成绩</p>
+          <h1 className="text-3xl font-bold">Teacher Portal</h1>
+          <p className="text-muted-foreground">Submit and manage encrypted grades</p>
         </div>
       </div>
 
-      {/* Status Alert */}
-      <Alert className="border-primary/30 bg-primary/5">
-        <AlertCircle className="h-4 w-4 text-primary" />
-        <AlertDescription>
-          您已通过授权验证。提交的成绩将通过 FHE SDK 加密后上链。
-        </AlertDescription>
-      </Alert>
+      {/* Wallet Connection */}
+      {!isConnected && (
+        <Alert className="border-yellow-500/30 bg-yellow-500/5">
+          <AlertCircle className="h-4 w-4 text-yellow-500" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>Please connect your wallet to use teacher functions</span>
+            <Button onClick={connect} disabled={isConnecting || !isWalletInstalled} size="sm">
+              {isConnecting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Connecting...
+                </>
+              ) : (
+                'Connect Wallet'
+              )}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Network Warning */}
+      {isConnected && !isCorrectNetwork && (
+        <Alert className="border-red-500/30 bg-red-500/5">
+          <AlertCircle className="h-4 w-4 text-red-500" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>Please switch to Sepolia testnet</span>
+            <Button onClick={switchToSepolia} size="sm" variant="destructive">
+              Switch Network
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Authorization Status */}
+      {isConnected && isCorrectNetwork && (
+        <>
+          {isCheckingAuth ? (
+            <Alert>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <AlertDescription>Checking authorization status...</AlertDescription>
+            </Alert>
+          ) : isAuthorized ? (
+            <Alert className="border-primary/30 bg-primary/5">
+              <AlertCircle className="h-4 w-4 text-primary" />
+              <AlertDescription>
+                You are authorized. Submitted grades will be encrypted using FHE SDK and stored on-chain.
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Alert className="border-yellow-500/30 bg-yellow-500/5">
+              <AlertCircle className="h-4 w-4 text-yellow-500" />
+              <AlertDescription className="flex items-center justify-between">
+                <span>You are not authorized as a teacher yet. Click to self-authorize (test mode)</span>
+                <Button onClick={handleAuthorize} disabled={isLoading} size="sm">
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Authorizing...
+                    </>
+                  ) : (
+                    'Authorize Yourself as Teacher'
+                  )}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </>
+      )}
 
       {/* Submit Score */}
       <Card className="border-accent/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Upload className="w-5 h-5 text-accent" />
-            提交加密成绩
+            Submit Encrypted Grade
           </CardTitle>
-          <CardDescription>输入学生地址和分数，系统将自动生成加密证明</CardDescription>
+          <CardDescription>Enter student address and score, system will automatically generate encrypted proof</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>学生钱包地址</Label>
+              <Label>Student Wallet Address</Label>
               <Input
                 placeholder="0x..."
                 value={studentAddress}
@@ -63,7 +187,7 @@ const Teacher = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label>成绩分数 (0-100)</Label>
+              <Label>Grade Score (0-100)</Label>
               <Input
                 type="number"
                 placeholder="85"
@@ -76,22 +200,31 @@ const Teacher = () => {
           </div>
 
           <div className="p-4 rounded-lg bg-secondary/50 space-y-2">
-            <p className="text-sm font-medium">加密流程</p>
+            <p className="text-sm font-medium">Encryption Process</p>
             <ul className="text-xs text-muted-foreground space-y-1">
-              <li>1. FHE SDK 生成 externalEuint32 格式的加密数据</li>
-              <li>2. 生成零知识证明 (inputProof)</li>
-              <li>3. 调用智能合约 submitScore 方法</li>
-              <li>4. 成绩加密存储在链上</li>
+              <li>1. FHE SDK generates encrypted data in externalEuint32 format</li>
+              <li>2. Generate zero-knowledge proof (inputProof)</li>
+              <li>3. Call smart contract submitScore method</li>
+              <li>4. Grade is encrypted and stored on-chain</li>
             </ul>
           </div>
 
           <Button
             onClick={handleSubmit}
             className="w-full bg-gradient-to-r from-accent to-cyan-400 hover:opacity-90 text-background"
-            disabled={!studentAddress || !score}
+            disabled={!isConnected || !isCorrectNetwork || !isAuthorized || !studentAddress || !score || isLoading}
           >
-            <Upload className="w-4 h-4 mr-2" />
-            提交加密成绩
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Encrypting and Submitting...
+              </>
+            ) : (
+              <>
+                <Upload className="w-4 h-4 mr-2" />
+                Submit Encrypted Grade
+              </>
+            )}
           </Button>
         </CardContent>
       </Card>
@@ -101,9 +234,9 @@ const Teacher = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <History className="w-5 h-5" />
-            我的提交记录
+            My Submission History
           </CardTitle>
-          <CardDescription>基于链上事件的成绩提交历史</CardDescription>
+          <CardDescription>Grade submission history based on on-chain events</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -111,21 +244,21 @@ const Teacher = () => {
               {
                 student: "0x123...ABC",
                 event: "ScoreSubmitted",
-                time: "5 分钟前",
+                time: "5 minutes ago",
                 tx: "0xabc...123",
                 status: "confirmed",
               },
               {
                 student: "0x456...DEF",
                 event: "ScoreUpdated",
-                time: "1 小时前",
+                time: "1 hour ago",
                 tx: "0xdef...456",
                 status: "confirmed",
               },
               {
                 student: "0x789...GHI",
                 event: "ScoreSubmitted",
-                time: "2 小时前",
+                time: "2 hours ago",
                 tx: "0xghi...789",
                 status: "confirmed",
               },
@@ -146,13 +279,13 @@ const Teacher = () => {
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      交易: {record.tx} · {record.time}
+                      Transaction: {record.tx} · {record.time}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                  <span className="text-xs text-green-500">已确认</span>
+                  <span className="text-xs text-green-500">Confirmed</span>
                 </div>
               </div>
             ))}

@@ -8,7 +8,7 @@ const Events = () => {
   const events = [
     {
       type: "TeacherAuthorized",
-      category: "授权",
+      category: "Authorization",
       address: "0x123...ABC",
       time: "2024-10-25 14:32",
       tx: "0xabc...123",
@@ -16,7 +16,7 @@ const Events = () => {
     },
     {
       type: "ScoreSubmitted",
-      category: "成绩",
+      category: "Grade",
       address: "0x456...DEF",
       time: "2024-10-25 13:15",
       tx: "0xdef...456",
@@ -24,7 +24,7 @@ const Events = () => {
     },
     {
       type: "ScoreUpdated",
-      category: "成绩",
+      category: "Grade",
       address: "0x789...GHI",
       time: "2024-10-25 11:48",
       tx: "0xghi...789",
@@ -32,7 +32,7 @@ const Events = () => {
     },
     {
       type: "TeacherDeauthorized",
-      category: "授权",
+      category: "Authorization",
       address: "0xAAA...111",
       time: "2024-10-24 16:22",
       tx: "0xaaa...111",
@@ -40,7 +40,7 @@ const Events = () => {
     },
     {
       type: "ScoreSubmitted",
-      category: "成绩",
+      category: "Grade",
       address: "0xBBB...222",
       time: "2024-10-24 10:05",
       tx: "0xbbb...222",
@@ -56,8 +56,8 @@ const Events = () => {
           <FileText className="w-6 h-6 text-primary" />
         </div>
         <div>
-          <h1 className="text-3xl font-bold">审计日志</h1>
-          <p className="text-muted-foreground">全局事件流与链上活动追踪</p>
+          <h1 className="text-3xl font-bold">Audit Log</h1>
+          <p className="text-muted-foreground">Global event stream and on-chain activity tracking</p>
         </div>
       </div>
 
@@ -66,38 +66,38 @@ const Events = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Filter className="w-5 h-5" />
-            事件筛选
+            Event Filters
           </CardTitle>
-          <CardDescription>按类型、时间或地址过滤事件</CardDescription>
+          <CardDescription>Filter events by type, time or address</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid md:grid-cols-3 gap-4">
             <Select defaultValue="all">
               <SelectTrigger>
-                <SelectValue placeholder="事件类型" />
+                <SelectValue placeholder="Event Type" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">所有事件</SelectItem>
-                <SelectItem value="auth">教师授权</SelectItem>
-                <SelectItem value="score">成绩相关</SelectItem>
+                <SelectItem value="all">All Events</SelectItem>
+                <SelectItem value="auth">Teacher Authorization</SelectItem>
+                <SelectItem value="score">Grade Related</SelectItem>
               </SelectContent>
             </Select>
 
             <Select defaultValue="7d">
               <SelectTrigger>
-                <SelectValue placeholder="时间范围" />
+                <SelectValue placeholder="Time Range" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="24h">最近 24 小时</SelectItem>
-                <SelectItem value="7d">最近 7 天</SelectItem>
-                <SelectItem value="30d">最近 30 天</SelectItem>
-                <SelectItem value="all">全部</SelectItem>
+                <SelectItem value="24h">Last 24 Hours</SelectItem>
+                <SelectItem value="7d">Last 7 Days</SelectItem>
+                <SelectItem value="30d">Last 30 Days</SelectItem>
+                <SelectItem value="all">All Time</SelectItem>
               </SelectContent>
             </Select>
 
             <Button variant="outline">
               <Calendar className="w-4 h-4 mr-2" />
-              自定义日期
+              Custom Date
             </Button>
           </div>
         </CardContent>
@@ -106,8 +106,8 @@ const Events = () => {
       {/* Event Timeline */}
       <Card>
         <CardHeader>
-          <CardTitle>事件时间线</CardTitle>
-          <CardDescription>按时间顺序显示所有链上事件</CardDescription>
+          <CardTitle>Event Timeline</CardTitle>
+          <CardDescription>All on-chain events displayed in chronological order</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -147,10 +147,10 @@ const Events = () => {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">交易哈希:</span>
+                    <span className="text-xs text-muted-foreground">Transaction Hash:</span>
                     <code className="text-xs bg-background px-2 py-1 rounded">{event.tx}</code>
                     <Button variant="ghost" size="sm" className="h-6 text-xs">
-                      查看详情
+                      View Details
                     </Button>
                   </div>
                 </div>
@@ -166,7 +166,7 @@ const Events = () => {
           <CardContent className="pt-6">
             <div className="text-center space-y-2">
               <p className="text-3xl font-bold text-primary">127</p>
-              <p className="text-sm text-muted-foreground">总事件数</p>
+              <p className="text-sm text-muted-foreground">Total Events</p>
             </div>
           </CardContent>
         </Card>
@@ -174,7 +174,7 @@ const Events = () => {
           <CardContent className="pt-6">
             <div className="text-center space-y-2">
               <p className="text-3xl font-bold text-green-500">23</p>
-              <p className="text-sm text-muted-foreground">教师授权</p>
+              <p className="text-sm text-muted-foreground">Teacher Authorizations</p>
             </div>
           </CardContent>
         </Card>
@@ -182,7 +182,7 @@ const Events = () => {
           <CardContent className="pt-6">
             <div className="text-center space-y-2">
               <p className="text-3xl font-bold text-accent">89</p>
-              <p className="text-sm text-muted-foreground">成绩提交</p>
+              <p className="text-sm text-muted-foreground">Grade Submissions</p>
             </div>
           </CardContent>
         </Card>
@@ -190,7 +190,7 @@ const Events = () => {
           <CardContent className="pt-6">
             <div className="text-center space-y-2">
               <p className="text-3xl font-bold text-purple-400">15</p>
-              <p className="text-sm text-muted-foreground">成绩更新</p>
+              <p className="text-sm text-muted-foreground">Grade Updates</p>
             </div>
           </CardContent>
         </Card>

@@ -2,30 +2,94 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GraduationCap, Eye, UserPlus, Lock, Unlock } from "lucide-react";
-import { useState } from "react";
+import { GraduationCap, Eye, UserPlus, Lock, Unlock, Loader2, AlertCircle } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useWallet } from "@/hooks/useWallet";
+import { useContract } from "@/hooks/useContract";
 
 const Student = () => {
   const [grantAddress, setGrantAddress] = useState("");
   const [isDecrypted, setIsDecrypted] = useState(false);
-  const { toast } = useToast();
+  const [decryptedScore, setDecryptedScore] = useState<number | null>(null);
+  const [encryptedScore, setEncryptedScore] = useState<string | null>(null);
+  const [hasScore, setHasScore] = useState(false);
 
-  const handleDecrypt = () => {
-    setIsDecrypted(true);
-    toast({
-      title: "成绩已解密",
-      description: "使用 FHE SDK 成功解密您的成绩数据",
-    });
+  const { toast } = useToast();
+  const { isConnected, address, connect, isConnecting, isWalletInstalled, isCorrectNetwork, switchToSepolia } = useWallet();
+  const { getStudentScore, decryptScore, grantAccess, isLoading } = useContract();
+
+  // Check if student has a score
+  useEffect(() => {
+    const checkScore = async () => {
+      if (isConnected && address && isCorrectNetwork) {
+        try {
+          const score = await getStudentScore();
+          if (score && score !== '0x0000000000000000000000000000000000000000000000000000000000000000') {
+            setHasScore(true);
+            setEncryptedScore(score);
+          }
+        } catch (error: any) {
+          // Silently ignore expected errors (no contract address, not connected, etc.)
+          // These are normal states and not actual errors
+          if (!error.message?.includes('Contract address not configured') &&
+              !error.message?.includes('Address not provided')) {
+            console.error('Failed to get score:', error);
+          }
+        }
+      }
+    };
+
+    checkScore();
+  }, [isConnected, address, isCorrectNetwork, getStudentScore]);
+
+  const handleDecrypt = async () => {
+    if (!encryptedScore) {
+      toast({
+        title: "No grade data",
+        description: "Please confirm that the teacher has submitted your grade",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const score = await decryptScore(encryptedScore);
+      setDecryptedScore(score);
+      setIsDecrypted(true);
+      toast({
+        title: "Grade decrypted",
+        description: "Successfully decrypted your grade data using FHE SDK",
+      });
+    } catch (error) {
+      console.error('Decryption failed:', error);
+    }
   };
 
-  const handleGrantAccess = () => {
-    toast({
-      title: "授权成功",
-      description: `已授予 ${grantAddress.slice(0, 6)}...${grantAddress.slice(-4)} 查看权限`,
-    });
-    setGrantAddress("");
+  const handleGrantAccess = async () => {
+    if (!hasScore) {
+      toast({
+        title: "No grade data",
+        description: "You can only grant access after your grade has been submitted",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!grantAddress) {
+      toast({
+        title: "Invalid address",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await grantAccess(grantAddress);
+      setGrantAddress("");
+    } catch (error) {
+      console.error('Grant access failed:', error);
+    }
   };
 
   return (
@@ -36,58 +100,108 @@ const Student = () => {
           <GraduationCap className="w-6 h-6 text-purple-400" />
         </div>
         <div>
-          <h1 className="text-3xl font-bold">学生中心</h1>
-          <p className="text-muted-foreground">查看解密成绩与管理访问权限</p>
+          <h1 className="text-3xl font-bold">Student Center</h1>
+          <p className="text-muted-foreground">View decrypted grades and manage access permissions</p>
         </div>
       </div>
+
+      {/* Wallet Connection */}
+      {!isConnected && (
+        <Alert className="border-yellow-500/30 bg-yellow-500/5">
+          <AlertCircle className="h-4 w-4 text-yellow-500" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>Please connect your wallet to view your grades</span>
+            <Button onClick={connect} disabled={isConnecting || !isWalletInstalled} size="sm">
+              {isConnecting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Connecting...
+                </>
+              ) : (
+                'Connect Wallet'
+              )}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Network Warning */}
+      {isConnected && !isCorrectNetwork && (
+        <Alert className="border-red-500/30 bg-red-500/5">
+          <AlertCircle className="h-4 w-4 text-red-500" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>Please switch to Sepolia testnet</span>
+            <Button onClick={switchToSepolia} size="sm" variant="destructive">
+              Switch Network
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* My Score */}
       <Card className="border-purple-500/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Eye className="w-5 h-5 text-purple-400" />
-            我的成绩
+            My Grade
           </CardTitle>
-          <CardDescription>使用 FHE SDK 解密查看您的加密成绩</CardDescription>
+          <CardDescription>Decrypt and view your encrypted grade using FHE SDK</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {!isDecrypted ? (
+          {!hasScore ? (
+            <Alert>
+              <Lock className="h-4 w-4" />
+              <AlertDescription>
+                No grade data yet. Please confirm that the teacher has submitted your grade.
+              </AlertDescription>
+            </Alert>
+          ) : !isDecrypted ? (
             <>
               <Alert>
                 <Lock className="h-4 w-4" />
                 <AlertDescription>
-                  您的成绩已加密存储在链上。点击下方按钮使用 FHE SDK 解密查看。
+                  Your grade is encrypted and stored on-chain. Click the button below to decrypt and view it using FHE SDK.
                 </AlertDescription>
               </Alert>
               <Button
                 onClick={handleDecrypt}
                 className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:opacity-90"
+                disabled={!isConnected || !isCorrectNetwork || isLoading}
               >
-                <Unlock className="w-4 h-4 mr-2" />
-                解密查看成绩
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Decrypting...
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="w-4 h-4 mr-2" />
+                    Decrypt and View Grade
+                  </>
+                )}
               </Button>
             </>
           ) : (
             <div className="space-y-4">
               <Alert className="border-green-500/30 bg-green-500/5">
                 <Unlock className="h-4 w-4 text-green-500" />
-                <AlertDescription className="text-green-500">成绩解密成功</AlertDescription>
+                <AlertDescription className="text-green-500">Grade decryption successful</AlertDescription>
               </Alert>
 
               <div className="p-8 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30 text-center space-y-2">
-                <p className="text-sm text-muted-foreground">您的成绩</p>
-                <p className="text-6xl font-bold text-gradient">85</p>
+                <p className="text-sm text-muted-foreground">Your Grade</p>
+                <p className="text-6xl font-bold text-gradient">{decryptedScore !== null ? decryptedScore : '--'}</p>
                 <p className="text-xs text-muted-foreground mt-4">
-                  已解密 · 教师提交于 2024-10-20
+                  Decrypted · Using FHE SDK client-side decryption
                 </p>
               </div>
 
               <div className="p-4 rounded-lg bg-secondary/50 space-y-2">
-                <p className="text-sm font-medium">解密信息</p>
+                <p className="text-sm font-medium">Decryption Information</p>
                 <ul className="text-xs text-muted-foreground space-y-1">
-                  <li>• 使用 FHE SDK 客户端解密</li>
-                  <li>• 解密密钥由您的钱包私钥派生</li>
-                  <li>• 成绩数据仅您可见（除非主动授权）</li>
+                  <li>• Decrypted using FHE SDK on client side</li>
+                  <li>• Decryption key derived from your wallet private key</li>
+                  <li>• Grade data is only visible to you (unless you grant access)</li>
                 </ul>
               </div>
             </div>
@@ -100,15 +214,15 @@ const Student = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <UserPlus className="w-5 h-5" />
-            授予访问权限
+            Grant Access Permission
           </CardTitle>
-          <CardDescription>允许第三方查看您的解密成绩（用于就业或升学）</CardDescription>
+          <CardDescription>Allow third parties to view your decrypted grade (for employment or further education)</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>授权对象地址</Label>
+            <Label>Authorized Entity Address</Label>
             <Input
-              placeholder="0x... (学校、雇主等)"
+              placeholder="0x... (school, employer, etc.)"
               value={grantAddress}
               onChange={(e) => setGrantAddress(e.target.value)}
               className="font-mono"
@@ -117,7 +231,7 @@ const Student = () => {
 
           <Alert>
             <AlertDescription className="text-xs">
-              链上无法查询已授权列表，请自行记录授权对象。授权后对方可调用合约解密您的成绩。
+              Authorized list cannot be queried on-chain, please keep your own records. After authorization, they can call the contract to decrypt your grade.
             </AlertDescription>
           </Alert>
 
@@ -125,10 +239,19 @@ const Student = () => {
             onClick={handleGrantAccess}
             className="w-full"
             variant="outline"
-            disabled={!grantAddress}
+            disabled={!isConnected || !isCorrectNetwork || !grantAddress || isLoading || !hasScore}
           >
-            <UserPlus className="w-4 h-4 mr-2" />
-            授予解密权限
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Authorizing...
+              </>
+            ) : (
+              <>
+                <UserPlus className="w-4 h-4 mr-2" />
+                Grant Decryption Permission
+              </>
+            )}
           </Button>
         </CardContent>
       </Card>
@@ -136,14 +259,14 @@ const Student = () => {
       {/* Access History (Local Memo) */}
       <Card>
         <CardHeader>
-          <CardTitle>授权记录（本地备忘）</CardTitle>
-          <CardDescription>您授予过访问权限的地址列表</CardDescription>
+          <CardTitle>Authorization Record (Local Memo)</CardTitle>
+          <CardDescription>List of addresses you have granted access to</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             {[
-              { address: "0xAAA...111", name: "某科技公司 HR", time: "2024-10-15" },
-              { address: "0xBBB...222", name: "研究生院招生办", time: "2024-10-10" },
+              { address: "0xAAA...111", name: "Tech Company HR", time: "2024-10-15" },
+              { address: "0xBBB...222", name: "Graduate School Admissions", time: "2024-10-10" },
             ].map((record, i) => (
               <div
                 key={i}
@@ -156,7 +279,7 @@ const Student = () => {
                 <div className="text-right space-y-1">
                   <p className="text-xs text-muted-foreground">{record.time}</p>
                   <Button variant="ghost" size="sm" className="text-xs h-6">
-                    撤销
+                    Revoke
                   </Button>
                 </div>
               </div>

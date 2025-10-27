@@ -1,18 +1,28 @@
 import { Link, useLocation } from "react-router-dom";
-import { Shield, Users, GraduationCap, FileText, Settings, Home } from "lucide-react";
+import { Shield, Users, GraduationCap, FileText, Settings, Home, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useWallet } from "@/hooks/useWallet";
 
 const navItems = [
-  { path: "/", label: "首页", icon: Home },
-  { path: "/owner", label: "Owner 管理", icon: Shield },
-  { path: "/teacher", label: "教师台", icon: Users },
-  { path: "/student", label: "学生台", icon: GraduationCap },
-  { path: "/events", label: "审计日志", icon: FileText },
-  { path: "/settings", label: "设置", icon: Settings },
+  { path: "/", label: "Home", icon: Home },
+  { path: "/owner", label: "Owner", icon: Shield },
+  { path: "/teacher", label: "Teacher", icon: Users },
+  { path: "/student", label: "Student", icon: GraduationCap },
+  { path: "/events", label: "Events", icon: FileText },
+  { path: "/settings", label: "Settings", icon: Settings },
 ];
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
+  const { isConnected, address, connect, disconnect, isConnecting } = useWallet();
+
+  const handleWalletClick = () => {
+    if (isConnected) {
+      disconnect();
+    } else {
+      connect();
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -26,12 +36,25 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               </div>
               <div>
                 <h1 className="text-xl font-bold text-gradient">CipherGrade</h1>
-                <p className="text-xs text-muted-foreground">FHE 加密成绩系统</p>
+                <p className="text-xs text-muted-foreground">FHE Grade System</p>
               </div>
             </Link>
 
-            <button className="px-4 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary transition-all glow-primary">
-              连接钱包
+            <button
+              onClick={handleWalletClick}
+              disabled={isConnecting}
+              className="px-4 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary transition-all glow-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              {isConnecting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Connecting...</span>
+                </>
+              ) : isConnected ? (
+                <span>{address?.slice(0, 6)}...{address?.slice(-4)}</span>
+              ) : (
+                <span>Connect Wallet</span>
+              )}
             </button>
           </div>
         </div>

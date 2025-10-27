@@ -15,8 +15,8 @@ const Settings = () => {
           <SettingsIcon className="w-6 h-6 text-primary" />
         </div>
         <div>
-          <h1 className="text-3xl font-bold">设置</h1>
-          <p className="text-muted-foreground">网络配置与系统设置</p>
+          <h1 className="text-3xl font-bold">Settings</h1>
+          <p className="text-muted-foreground">Network configuration and system settings</p>
         </div>
       </div>
 
@@ -25,50 +25,50 @@ const Settings = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Network className="w-5 h-5" />
-            网络与合约配置
+            Network & Contract Configuration
           </CardTitle>
-          <CardDescription>Sepolia 测试网与 FHE 节点设置</CardDescription>
+          <CardDescription>Sepolia testnet and FHE node settings</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>合约地址</Label>
+            <Label>Contract Address</Label>
             <Input value="0xABCD1234...5678" readOnly className="font-mono" />
           </div>
 
           <div className="space-y-2">
-            <Label>网络</Label>
+            <Label>Network</Label>
             <Input value="Sepolia Testnet" readOnly />
           </div>
 
           <div className="space-y-2">
-            <Label>FHE 节点 RPC</Label>
+            <Label>FHE Node RPC</Label>
             <Input value="https://fhe-node.sepolia.eth" readOnly className="font-mono" />
           </div>
 
           <Alert className="border-green-500/30 bg-green-500/5">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-green-500"></div>
-              <AlertDescription className="text-green-500">所有服务运行正常</AlertDescription>
+              <AlertDescription className="text-green-500">All services running normally</AlertDescription>
             </div>
           </Alert>
 
-          <Button variant="outline" className="w-full">检查网络状态</Button>
+          <Button variant="outline" className="w-full">Check Network Status</Button>
         </CardContent>
       </Card>
 
       {/* System Status */}
       <Card>
         <CardHeader>
-          <CardTitle>系统状态自检</CardTitle>
-          <CardDescription>FHE SDK 与依赖检查</CardDescription>
+          <CardTitle>System Self-Check</CardTitle>
+          <CardDescription>FHE SDK and dependency verification</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             {[
-              { name: "FHE SDK", status: "正常", version: "v2.1.0" },
-              { name: "Web3 Provider", status: "已连接", version: "MetaMask" },
-              { name: "Sepolia RPC", status: "在线", version: "200ms" },
-              { name: "合约 ABI", status: "已加载", version: "v1.0.0" },
+              { name: "FHE SDK", status: "Normal", version: "v2.1.0" },
+              { name: "Web3 Provider", status: "Connected", version: "MetaMask" },
+              { name: "Sepolia RPC", status: "Online", version: "200ms" },
+              { name: "Contract ABI", status: "Loaded", version: "v1.0.0" },
             ].map((item, i) => (
               <div
                 key={i}
@@ -88,46 +88,6 @@ const Settings = () => {
         </CardContent>
       </Card>
 
-      {/* Preferences */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="w-5 h-5" />
-            偏好设置
-          </CardTitle>
-          <CardDescription>语言、主题等个性化配置</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label>语言</Label>
-              <p className="text-sm text-muted-foreground">选择界面语言</p>
-            </div>
-            <Button variant="outline" size="sm">
-              中文 🇨🇳
-            </Button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label className="flex items-center gap-2">
-                <Moon className="w-4 h-4" />
-                暗色模式
-              </Label>
-              <p className="text-sm text-muted-foreground">当前已启用暗色主题</p>
-            </div>
-            <Switch defaultChecked />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label>显示测试数据</Label>
-              <p className="text-sm text-muted-foreground">在页面中显示模拟数据</p>
-            </div>
-            <Switch defaultChecked />
-          </div>
-        </CardContent>
-      </Card>
 
       {/* About */}
       <Card className="border-primary/30">
@@ -135,7 +95,7 @@ const Settings = () => {
           <div className="text-center space-y-3">
             <h3 className="text-lg font-semibold text-gradient">CipherGrade v1.0.0</h3>
             <p className="text-sm text-muted-foreground">
-              基于全同态加密的去中心化成绩管理系统
+              Decentralized grade management system based on Fully Homomorphic Encryption
             </p>
             <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
               <span>Sepolia Testnet</span>
