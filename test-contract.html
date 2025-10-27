@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Contract Test</title>
+    <script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        .info { background: #e3f2fd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #c8e6c9; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .error { background: #ffcdd2; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>CipherGrade Contract Test</h1>
+
+    <div class="info">
+        <strong>Contract Address:</strong> <code>0xc4C3cAb5ba43D9451EF57f94b603399c08614eC1</code><br>
+        <strong>Network:</strong> Sepolia Testnet
+    </div>
+
+    <div id="status"></div>
+
+    <button onclick="connectWallet()">1. Connect Wallet</button>
+    <button onclick="checkAuthorization()">2. Check Authorization</button>
+    <button onclick="authorizeYourself()">3. Authorize Yourself as Teacher</button>
+    <button onclick="checkAuthorizationAgain()">4. Check Authorization Again</button>
+
+    <div id="output"></div>
+
+    <script>
+        const CONTRACT_ADDRESS = '0xc4C3cAb5ba43D9451EF57f94b603399c08614eC1';
+        const CONTRACT_ABI = [
+            {
+                "inputs": [],
+                "name": "authorizeYouAsTeacher",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [{"internalType": "address", "name": "", "type": "address"}],
+                "name": "authorizedTeachers",
+                "outputs": [{"internalType": "bool", "name": "", "type": "bool"}],
+                "stateMutability": "view",
+                "type": "function"
+            }
+        ];
+
+        let provider, signer, contract, userAddress;
+
+        async function connectWallet() {
+            try {
+                if (!window.ethereum) {
+                    showOutput('Please install MetaMask!', 'error');
+                    return;
+                }
+
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                await provider.send("eth_requestAccounts", []);
+                signer = provider.getSigner();
+                userAddress = await signer.getAddress();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                const network = await provider.getNetwork();
+
+                if (network.chainId !== 11155111) {
+                    showOutput('Please switch to Sepolia testnet (Chain ID: 11155111)', 'error');
+                    return;
+                }
+
+                showOutput(`Connected: ${userAddress}<br>Network: ${network.name} (${network.chainId})`, 'success');
+            } catch (error) {
+                showOutput(`Connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkAuthorization() {
+            try {
+                if (!contract || !userAddress) {
+                    showOutput('Please connect wallet first', 'error');
+                    return;
+                }
+
+                const readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+                const isAuthorized = await readContract.authorizedTeachers(userAddress);
+
+                showOutput(
+                    `Authorization Status: <strong>${isAuthorized ? 'AUTHORIZED ✓' : 'NOT AUTHORIZED ✗'}</strong><br>` +
+                    `Address: ${userAddress}`,
+                    isAuthorized ? 'success' : 'info'
+                );
+            } catch (error) {
+                showOutput(`Check failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function authorizeYourself() {
+            try {
+                if (!contract || !userAddress) {
+                    showOutput('Please connect wallet first', 'error');
+                    return;
+                }
+
+                showOutput('Sending transaction... Please confirm in MetaMask', 'info');
+
+                const tx = await contract.authorizeYouAsTeacher();
+                showOutput(`Transaction sent: ${tx.hash}<br>Waiting for confirmation...`, 'info');
+
+                const receipt = await tx.wait();
+                showOutput(
+                    `Authorization successful! ✓<br>` +
+                    `Transaction: ${receipt.transactionHash}<br>` +
+                    `Block: ${receipt.blockNumber}<br>` +
+                    `Gas Used: ${receipt.gasUsed.toString()}`,
+                    'success'
+                );
+            } catch (error) {
+                showOutput(`Authorization failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkAuthorizationAgain() {
+            await checkAuthorization();
+        }
+
+        function showOutput(message, type = 'info') {
+            const output = document.getElementById('output');
+            output.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+    </script>
+</body>
+</html>

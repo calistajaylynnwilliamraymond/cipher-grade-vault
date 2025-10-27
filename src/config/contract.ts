@@ -11,7 +11,7 @@ export const SEPOLIA_CONFIG = {
 };
 
 // 合约地址（部署后需要更新）
-export const CONTRACT_ADDRESS = import.meta.env.VITE_CONTRACT_ADDRESS || '';
+export const CONTRACT_ADDRESS = (import.meta.env.VITE_CONTRACT_ADDRESS || '').trim();
 
 // 如果没有设置环境变量，提示用户
 if (!CONTRACT_ADDRESS) {
